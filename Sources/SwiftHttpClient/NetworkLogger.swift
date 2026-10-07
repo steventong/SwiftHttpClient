@@ -102,8 +102,14 @@ public enum NetworkLogger {
         let durationStr = String(format: "%.3f", duration)
         let statusMark: String
         let statusText: String
+        let nsError = error as NSError?
+        let isCancelled = error is CancellationError
+            || (nsError?.domain == NSURLErrorDomain && nsError?.code == NSURLErrorCancelled)
 
-        if error != nil {
+        if isCancelled {
+            statusMark = "CANCELLED"
+            statusText = "CANCELLED"
+        } else if error != nil {
             statusMark = "FAIL"
             statusText = "ERROR"
         } else if let code = statusCode {
@@ -119,10 +125,13 @@ public enum NetworkLogger {
         lines.append("[HTTP] \(method) \(diagnosticURL(url))")
         lines.append("Summary: status=\(statusText) result=\(statusMark) duration=\(durationStr)s")
 
-        if let error {
-            let nsError = error as NSError
+        if let nsError {
             lines.append("Error: domain=\(nsError.domain) code=\(nsError.code)")
-            Logger.error(lines.joined(separator: "\n"))
+            if isCancelled {
+                Logger.info(lines.joined(separator: "\n"))
+            } else {
+                Logger.error(lines.joined(separator: "\n"))
+            }
         } else {
             Logger.debug(lines.joined(separator: "\n"))
         }
