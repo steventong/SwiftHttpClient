@@ -15,17 +15,8 @@ public final class HTTPClient {
 
     /// Creates a client with request timeout.
     /// - Parameter timeout: Timeout for each request in seconds.
-    public init(timeout: TimeInterval = 10) {
-        let managedSession = URLSessionFactory.createManagedSession(
-            timeoutIntervalForRequest: timeout
-        )
-        managedSessionConfig = ManagedSessionConfig(
-            timeoutIntervalForRequest: timeout,
-            timeoutIntervalForResource: 10,
-            serverTrustPolicy: .system
-        )
-        session = managedSession.session
-        trustDelegate = managedSession.trustDelegate
+    public convenience init(timeout: TimeInterval = 10) {
+        self.init(timeout: timeout, serverTrustPolicy: .system)
     }
 
     /// Creates a client with request timeout and request-scoped server trust policy.
@@ -35,11 +26,12 @@ public final class HTTPClient {
     public init(timeout: TimeInterval = 10, serverTrustPolicy: ServerTrustPolicy) {
         let managedSession = URLSessionFactory.createManagedSession(
             timeoutIntervalForRequest: timeout,
+            timeoutIntervalForResource: timeout,
             serverTrustPolicy: serverTrustPolicy
         )
         managedSessionConfig = ManagedSessionConfig(
             timeoutIntervalForRequest: timeout,
-            timeoutIntervalForResource: 10,
+            timeoutIntervalForResource: timeout,
             serverTrustPolicy: serverTrustPolicy
         )
         session = managedSession.session
@@ -165,7 +157,7 @@ public final class HTTPClient {
         }
     }
 
-    private var currentSession: URLSession {
+    var currentSession: URLSession {
         lock.lock()
         defer { lock.unlock() }
         return session

@@ -3,6 +3,15 @@ import XCTest
 @testable import SwiftHttpClient
 
 final class HTTPClientDownloadTests: XCTestCase {
+    func testManagedSessionHonorsTimeoutBeforeAndAfterTrustPolicyChanges() {
+        for client in [HTTPClient(timeout: 30), HTTPClient(timeout: 30, serverTrustPolicy: .system)] {
+            XCTAssertEqual(client.currentSession.configuration.timeoutIntervalForRequest, 30)
+            XCTAssertEqual(client.currentSession.configuration.timeoutIntervalForResource, 30)
+            client.updateServerTrustPolicy(.system)
+            XCTAssertEqual(client.currentSession.configuration.timeoutIntervalForResource, 30)
+        }
+    }
+
     override func tearDown() {
         DownloadURLProtocol.handler = nil
         super.tearDown()
